@@ -30,27 +30,36 @@ outputs:
 runs:
   using: "composite"
   steps:
-    - id: check 
+    - id: check
       shell: bash
+      # Inputs are passed through the environment and always quoted. Never
+      # interpolate ${{ inputs.* }} into the script itself: the runner pastes
+      # the raw text into bash before parsing, so $(...), `...`, ; etc. in an
+      # input (e.g. a branch name) would be executed.
+      env:
+        UPSTREAM_URL: ${{ inputs.upstream-url }}
+        BOTH_UPSTREAM: ${{ inputs.both-upstream }}
+        FIRST_BRANCH: ${{ inputs.first-branch }}
+        SECOND_BRANCH: ${{ inputs.second-branch }}
       run: |
         git config --global user.name "github-actions"
         git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git fetch --all
-        if [[ ${{ inputs.upstream-url }} == null ]]; then
-          echo "behind=$(git rev-list --count ${{ inputs.first-branch }}..${{ inputs.second-branch }})" >> $GITHUB_OUTPUT
-          echo "ahead=$(git rev-list --count ${{ inputs.second-branch }}..${{ inputs.first-branch }})" >> $GITHUB_OUTPUT
+        if [[ -z "$UPSTREAM_URL" || "$UPSTREAM_URL" == null ]]; then
+          echo "behind=$(git rev-list --count --end-of-options "$FIRST_BRANCH..$SECOND_BRANCH")" >> "$GITHUB_OUTPUT"
+          echo "ahead=$(git rev-list --count --end-of-options "$SECOND_BRANCH..$FIRST_BRANCH")" >> "$GITHUB_OUTPUT"
         else
-          echo -e "\x1b[32mSyncing repo with upstream ${{ inputs.upstream-url }}!\x1b[0m"
-          git remote add upstream ${{ inputs.upstream-url }}.git
+          printf '\x1b[32mSyncing repo with upstream %s!\x1b[0m\n' "$UPSTREAM_URL"
+          git remote add -- upstream "$UPSTREAM_URL.git"
           git fetch --all
-          if [[ true == ${{ inputs.both-upstream }} ]]; then
+          if [[ "$BOTH_UPSTREAM" == true ]]; then
             echo -e "\x1b[32mSyncing repos with both being upstream\x1b[0m"
-            echo "behind=$(git rev-list --count upstream/${{ inputs.first-branch }}..upstream/${{ inputs.second-branch }})" >> $GITHUB_OUTPUT
-            echo "ahead=$(git rev-list --count upstream/${{ inputs.second-branch }}..upstream/${{ inputs.first-branch }})" >> $GITHUB_OUTPUT
+            echo "behind=$(git rev-list --count --end-of-options "upstream/$FIRST_BRANCH..upstream/$SECOND_BRANCH")" >> "$GITHUB_OUTPUT"
+            echo "ahead=$(git rev-list --count --end-of-options "upstream/$SECOND_BRANCH..upstream/$FIRST_BRANCH")" >> "$GITHUB_OUTPUT"
           else
             echo -e "\x1b[32mSyncing repos with the second one being upstream!\x1b[0m"
-            echo "behind=$(git rev-list --count origin/${{ inputs.first-branch }}..upstream/${{ inputs.second-branch }})" >> $GITHUB_OUTPUT
-            echo "ahead=$(git rev-list --count upstream/${{ inputs.second-branch }}..origin/${{ inputs.first-branch }})" >> $GITHUB_OUTPUT
+            echo "behind=$(git rev-list --count --end-of-options "origin/$FIRST_BRANCH..upstream/$SECOND_BRANCH")" >> "$GITHUB_OUTPUT"
+            echo "ahead=$(git rev-list --count --end-of-options "upstream/$SECOND_BRANCH..origin/$FIRST_BRANCH")" >> "$GITHUB_OUTPUT"
           fi
           git remote remove upstream
         fi
