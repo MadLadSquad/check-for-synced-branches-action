@@ -6,13 +6,13 @@ An action to check if 2 branches are synced and output their differences if any
 
 > [!WARNING]
 > All releases up to and including `v1.0.0.3` are vulnerable to shell command injection through the action's inputs.
-> Please upgrade to `v1.0.0.4` or newer. See [Security](#security) for details.
+> Please upgrade to `v1.1.0.0` or newer. See [Security](#security) for details.
 
 ## How to
 The action can be called with
 ```yaml
 - name: Check for synced branches action
-  uses: MadLadSquad/check-for-synced-branches-action@v1.0.0.4
+  uses: MadLadSquad/check-for-synced-branches-action@v1.1.0.0
   with:
     upstream-url: "https://github.com/foo/foo"
     first-branch: master
@@ -91,14 +91,14 @@ jobs:
 
 ## Security
 ### Command injection through action inputs (fixed in `v1.0.0.4`)
-Releases `v0.1.0.0` through `v1.0.0.3` inserted the `first-branch`, `second-branch`, `upstream-url` and `both-upstream`
+Releases `v0.1.0.0` through `v1.1.0.0` inserted the `first-branch`, `second-branch`, `upstream-url` and `both-upstream`
 inputs directly into the action's bash script. A value containing shell syntax such as `$(...)`, backticks or `;` was
 executed as a command on the runner, while the step still reported success. Branch names like `master$(id)` are valid
 git refs, so any workflow that passes an attacker-influenced branch name (for example `github.head_ref` or
 `github.event.pull_request.head.ref`) to these inputs allowed an outside contributor to run commands with the job's
 `GITHUB_TOKEN` and any secrets available to the step.
 
-Starting with `v1.0.0.4` all inputs are passed to the script through environment variables and are always quoted, so
-they are treated as data and never executed. If you use an older version, upgrade to `v1.0.0.4` or newer.
+Starting with `v1.1.0.0` all inputs are passed to the script through environment variables and are always quoted, so
+they are treated as data and never executed. If you use an older version, upgrade to `v1.1.0.0` or newer.
 
 Thanks to [kta1kri](https://github.com/kta1kri) for responsibly reporting this issue.
